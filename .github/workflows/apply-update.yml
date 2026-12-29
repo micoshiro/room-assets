@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v5
       - name: Unpack update
         run: |
-          unzip -q room-assets-update.zip -d .
+          unzip -oq room-assets-update.zip -d .
           rm -f room-assets-update.zip
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
