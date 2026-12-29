@@ -29,6 +29,15 @@
 
 Демо-аккаунт: `maria@example.com`, пароль `room-assets`. Карточка демо-доступа на форме входа подставляет эти данные в поля.
 
+## Деплой
+
+- Сайт: https://micoshiro.github.io/room-assets/
+- API: https://room-assets-api-izwn.onrender.com/api
+- Документация API: https://room-assets-api-izwn.onrender.com/docs
+- Репозиторий: https://github.com/micoshiro/room-assets
+
+Render работает на бесплатном тарифе: после простоя первый запрос может занимать до 50 секунд.
+
 ## Стек
 
 | Слой | Технологии |
@@ -190,7 +199,7 @@ VITE_API_URL=/api
 VITE_USE_MOCKS=true
 ```
 
-Для production на GitHub Pages переменная `VITE_API_URL` задаётся в workflow значением `https://<service>.onrender.com/api`.
+Для production на GitHub Pages `VITE_API_URL` задаётся в `.github/workflows/frontend.yml` значением `https://room-assets-api-izwn.onrender.com/api`.
 
 ## API
 
@@ -274,9 +283,9 @@ Unit-тесты backend используют `app.inject()` и in-memory реа�
 ### Frontend (`.github/workflows/frontend.yml`)
 
 - Триггеры: push и pull request в `main` с изменениями в `frontend/**`, плюс ручной `workflow_dispatch`.
-- Шаги: `npm ci` → `oxlint` → Vitest → Playwright UI → проверка переменной `RENDER_API_URL` → сборка Vite с `--base=/<repo>/` → публикация артефакта.
+- Шаги: `npm ci` → `oxlint` → Vitest → Playwright UI → сборка Vite с `--base=/<repo>/` → публикация артефакта.
 - На push в `main` job `deploy` публикует сайт через GitHub Pages (`actions/deploy-pages`).
-- Абсолютный URL backend для прод-сборки задаётся repository variable `RENDER_API_URL`, например `https://room-assets-api.onrender.com/api`. Без неё workflow падает с понятной ошибкой.
+- Абсолютный URL backend для прод-сборки указан в `.github/workflows/frontend.yml`: `https://room-assets-api-izwn.onrender.com/api`.
 
 ### Backend (`.github/workflows/backend-ci.yml`)
 
@@ -291,12 +300,12 @@ Unit-тесты backend используют `app.inject()` и in-memory реа�
 
 1. Создайте репозиторий и запушьте проект в ветку `main`.
 2. `Settings → Pages → Build and deployment → Source`: выберите **GitHub Actions**.
-3. `Settings → Secrets and variables → Actions → Variables`: добавьте `RENDER_API_URL` = `https://<service>.onrender.com/api`.
-4. `Settings → Secrets and variables → Actions → Secrets`: добавьте `RENDER_DEPLOY_HOOK` (URL deploy hook из Render, появится после создания Web Service).
+3. `Settings → Secrets and variables → Actions → Secrets`: добавьте `RENDER_DEPLOY_HOOK` (URL deploy hook из Render).
+4. URL API Render для production-сборки укажите в `.github/workflows/frontend.yml` (`VITE_API_URL`).
 
 ### Render
 
-В репозитории есть `render.yaml` (Blueprint): в Render Dashboard выберите `New → Blueprint`, подключите репозиторий — Render создаст PostgreSQL и Docker Web Service. После создания добавьте Deploy Hook сервиса в GitHub secret `RENDER_DEPLOY_HOOK`, а URL API (`https://<service>.onrender.com/api`) — в repository variable `RENDER_API_URL`. Обратите внимание: тариф `free` и регион `frankfurt` при необходимости замените в `render.yaml` под свой аккаунт.
+В репозитории есть `render.yaml` (Blueprint). В Render Dashboard выберите `New → Blueprint → Public Git Repository` и укажите `https://github.com/micoshiro/room-assets` — Render создаст PostgreSQL `room-assets-db` и Docker Web Service `room-assets-api` в Frankfurt. После создания добавьте Deploy Hook сервиса в GitHub secret `RENDER_DEPLOY_HOOK`; Auto-Deploy выключен, передеплой запускает workflow после успешных тестов. Render назначает публичный URL вида `https://room-assets-api-izwn.onrender.com`. Тариф `free` при необходимости замените в `render.yaml` под свой аккаунт.
 
 Можно настроить и вручную:
 
@@ -309,25 +318,25 @@ Unit-тесты backend используют `app.inject()` и in-memory реа�
    - Health Check Path: `/api/health`.
 4. Environment Variables:
    - `DATABASE_URL` — Internal Database URL из Render PostgreSQL;
-   - `FRONTEND_ORIGINS=https://<user>.github.io`;
+   - `FRONTEND_ORIGINS=https://micoshiro.github.io`;
    - `NODE_ENV=production`.
 5. Dockerfile backend при старте выполняет `npx prisma migrate deploy` и `node dist/seed.js`, затем запускает сервер. Поэтому миграции и демо-данные применяются автоматически.
 6. В `Settings → Build & Deploy` выключите Auto-Deploy, если деплой должен запускаться только из GitHub Actions.
 
 После деплоя проверьте:
 
-- `https://<service>.onrender.com/api/health` возвращает `{"ok":true}`;
-- `https://<service>.onrender.com/api/users` возвращает список пользователей;
-- `https://<service>.onrender.com/docs` открывает Scalar;
+- `https://room-assets-api-izwn.onrender.com/api/health` возвращает `{"ok":true}`;
+- `https://room-assets-api-izwn.onrender.com/api/users` возвращает список пользователей;
+- `https://room-assets-api-izwn.onrender.com/docs` открывает Scalar;
 - GitHub Pages открывается без белого экрана, запросы к Render не дают CORS/502.
 
 ## Итоговая сдача — чек-лист
 
-- [ ] Фронтенд на GitHub Pages открывается и успешно обращается к API на Render.
-- [ ] На Render подключена PostgreSQL и применены миграции.
-- [ ] Workflow в `.github/workflows/` зелёные на последнем коммите `main`.
-- [ ] В репозитории нет `.env`, паролей и ключей.
-- [ ] README содержит описание фронтенда, backend, CI/CD и выводы по курсу.
+- [x] Фронтенд на GitHub Pages открывается и успешно обращается к API на Render.
+- [x] На Render подключена PostgreSQL и применены миграции.
+- [x] Workflow в `.github/workflows/` зелёные на последнем коммите `main`.
+- [x] В репозитории нет `.env`, паролей и ключей.
+- [x] README содержит описание фронтенда, backend, CI/CD и выводы по курсу.
 
 ## Что было интересным
 
