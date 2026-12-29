@@ -127,16 +127,8 @@ interface AuthLoginBody {
   password?: unknown
 }
 
-interface AuthRegisterBody extends AuthLoginBody {
-  name?: unknown
-}
-
 function normalizeEmail(value: string): string {
   return value.trim().toLowerCase()
-}
-
-function isEmail(value: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
 }
 
 function publicUser(user: { id: string; email: string; name: string }) {
@@ -165,36 +157,6 @@ export function createHandlers(db: MockDatabase) {
       }
 
       return HttpResponse.json(publicUser(user))
-    }),
-
-    msw.post('/api/auth/register', async ({ request }) => {
-      const parsed = await readJson<AuthRegisterBody>(request)
-      if ('response' in parsed) return parsed.response
-      const data = parsed.data
-
-      if (!isNonEmptyString(data.name)) {
-        return problem(400, 'Bad Request', 'Укажите имя')
-      }
-      if (typeof data.email !== 'string' || !isEmail(normalizeEmail(data.email))) {
-        return problem(400, 'Bad Request', 'Укажите корректный email')
-      }
-      if (typeof data.password !== 'string' || data.password.length < 6) {
-        return problem(400, 'Bad Request', 'Пароль должен содержать минимум 6 символов')
-      }
-
-      const email = normalizeEmail(data.email)
-      if (db.users.some((item) => normalizeEmail(item.email) === email)) {
-        return problem(409, 'Conflict', 'Пользователь с таким email уже существует')
-      }
-
-      const user = {
-        id: `u-${db.nextUserId++}`,
-        name: data.name.trim(),
-        email,
-        password: data.password,
-      }
-      db.users.push(user)
-      return HttpResponse.json(publicUser(user), { status: 201 })
     }),
 
     msw.get('/api/equipment', () => HttpResponse.json<EquipmentOption[]>(db.equipment)),

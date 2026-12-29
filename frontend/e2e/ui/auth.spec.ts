@@ -6,6 +6,8 @@ test.describe('Вход в приложение', () => {
   test('без входа показывает только форму и не открывает основной интерфейс', async ({ page }) => {
     await page.goto('/#bookings')
     await expect(page.getByRole('heading', { name: 'Вход в систему' })).toBeVisible()
+    await expect(page.getByRole('button', { name: /Зарегистрироваться/ })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: /Регистрация/ })).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Расписание аудиторий' })).toHaveCount(0)
     await expect(page.getByRole('navigation', { name: 'Основная навигация' })).toHaveCount(0)
 
@@ -58,36 +60,4 @@ test.describe('Вход в приложение', () => {
     ).toBeVisible()
   })
 
-  test('регистрирует новый аккаунт и пускает в приложение', async ({ page }) => {
-    const email = `new.user.${Date.now()}@example.com`
-    const password = 'secret123'
-
-    await page.goto('/')
-    await expect(page.getByRole('heading', { name: 'Вход в систему' })).toBeVisible()
-
-    await page.getByRole('button', { name: 'Зарегистрироваться', exact: true }).click()
-    await expect(page.getByRole('heading', { name: 'Регистрация аккаунта' })).toBeVisible()
-
-    await page.getByLabel(/^Имя/).fill('Новый Пользователь')
-    await page.getByLabel(/^Email/).fill(email)
-    await page.getByLabel(/^Пароль/).fill(password)
-    await page.getByLabel(/^Повторите пароль/).fill(password)
-    await page.getByRole('button', { name: 'Зарегистрироваться', exact: true }).click()
-
-    await expect(
-      page.getByRole('heading', { name: 'Аудитории и доступное оборудование' }),
-    ).toBeVisible()
-    await expect(page.getByText('Новый Пользователь', { exact: true })).toBeVisible()
-
-    await page.getByRole('button', { name: 'Открыть меню пользователя' }).click()
-    await page.getByRole('menuitem', { name: 'Выйти' }).click()
-    await expect(page.getByRole('heading', { name: 'Вход в систему' })).toBeVisible()
-
-    await page.getByLabel(/^Email/).fill(email)
-    await page.getByLabel(/^Пароль/).fill(password)
-    await page.getByRole('button', { name: /^Войти/ }).click()
-    await expect(
-      page.getByRole('heading', { name: 'Аудитории и доступное оборудование' }),
-    ).toBeVisible()
-  })
 })

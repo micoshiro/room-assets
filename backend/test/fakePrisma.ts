@@ -87,7 +87,6 @@ export class FakePrisma {
   failHealth = false
   private nextRoomId = 1
   private nextBookingId = 1
-  private nextUserId = 3
 
   constructor() {
     this.reset()
@@ -97,7 +96,6 @@ export class FakePrisma {
     this.failHealth = false
     this.nextRoomId = 1
     this.nextBookingId = 1
-    this.nextUserId = 3
     const now = new Date('2030-01-01T00:00:00.000Z')
 
     this.users = [
@@ -259,23 +257,6 @@ export class FakePrisma {
           (where.id !== undefined && item.id === where.id),
       )
       return user ?? null
-    },
-    create: async (args: any) => {
-      const data = args.data
-      if (this.users.some((user) => user.email === data.email)) {
-        const error = new Error('Unique constraint failed') as Error & { code?: string }
-        error.code = 'P2002'
-        throw error
-      }
-      const user: User = {
-        id: `u-${this.nextUserId++}`,
-        email: data.email,
-        name: data.name ?? null,
-        passwordHash: data.passwordHash ?? null,
-        createdAt: new Date(),
-      }
-      this.users.push(user)
-      return user
     },
   }
 

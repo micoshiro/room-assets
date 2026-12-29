@@ -7,6 +7,15 @@ test.describe('Стек Docker Compose', () => {
     expect(health.ok()).toBeTruthy()
     expect(await health.json()).toEqual({ ok: true })
 
+    const register = await request.post('/api/auth/register', {
+      data: {
+        name: 'Stack Пользователь',
+        email: `stack.user.${Date.now()}@example.com`,
+        password: 'secret123',
+      },
+    })
+    expect(register.status()).toBe(404)
+
     const roomsResponse = await request.get('/api/rooms?page_size=100')
     expect(roomsResponse.ok()).toBeTruthy()
     const rooms = (await roomsResponse.json()) as {
@@ -57,45 +66,4 @@ test.describe('Стек Docker Compose', () => {
     expect(remove.status()).toBe(204)
   })
 
-  test('регистрирует аккаунт в PostgreSQL и пускает в приложение', async ({ page, request }) => {
-    const email = `stack.user.${Date.now()}@example.com`
-    const password = 'secret123'
-
-    await page.goto('/')
-    await expect(page.getByRole('heading', { name: 'Вход в систему' })).toBeVisible()
-    await page.getByRole('button', { name: 'Зарегистрироваться', exact: true }).click()
-    await expect(page.getByRole('heading', { name: 'Регистрация аккаунта' })).toBeVisible()
-
-    await page.getByLabel(/^Имя/).fill('Stack Пользователь')
-    await page.getByLabel(/^Email/).fill(email)
-    await page.getByLabel(/^Пароль/).fill(password)
-    await page.getByLabel(/^Повторите пароль/).fill(password)
-    await page.getByRole('button', { name: 'Зарегистрироваться', exact: true }).click()
-
-    await expect(
-      page.getByRole('heading', { name: 'Аудитории и доступное оборудование' }),
-    ).toBeVisible()
-    await expect(page.getByText('Stack Пользователь', { exact: true })).toBeVisible()
-
-    await page.reload()
-    await expect(
-      page.getByRole('heading', { name: 'Аудитории и доступное оборудование' }),
-    ).toBeVisible()
-
-    await page.getByRole('button', { name: 'Открыть меню пользователя' }).click()
-    await page.getByRole('menuitem', { name: 'Выйти' }).click()
-    await expect(page.getByRole('heading', { name: 'Вход в систему' })).toBeVisible()
-
-    await page.getByLabel(/^Email/).fill(email)
-    await page.getByLabel(/^Пароль/).fill(password)
-    await page.getByRole('button', { name: /^Войти/ }).click()
-    await expect(
-      page.getByRole('heading', { name: 'Аудитории и доступное оборудование' }),
-    ).toBeVisible()
-
-    const usersResponse = await request.get('/api/users')
-    expect(usersResponse.ok()).toBeTruthy()
-    const users = (await usersResponse.json()) as Array<{ email: string }>
-    expect(users.some((user) => user.email === email)).toBe(true)
-  })
 })

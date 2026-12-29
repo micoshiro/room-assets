@@ -15,7 +15,6 @@ export interface MockDatabase {
   equipment: EquipmentOption[]
   nextRoomId: number
   nextBookingId: number
-  nextUserId: number
 }
 
 function localAt(daysFromNow: number, hour: number, minute: number): string {
@@ -199,7 +198,6 @@ export function createMockDatabase(): MockDatabase {
     equipment: EQUIPMENT_OPTIONS.map((item) => ({ ...item })),
     nextRoomId: 9,
     nextBookingId: 5,
-    nextUserId: 4,
   }
 }
 
@@ -211,7 +209,6 @@ export function resetMockDatabase(db: MockDatabase): void {
   db.equipment = fresh.equipment
   db.nextRoomId = fresh.nextRoomId
   db.nextBookingId = fresh.nextBookingId
-  db.nextUserId = fresh.nextUserId
 }
 
 export const mockDb = createMockDatabase()

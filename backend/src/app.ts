@@ -90,7 +90,7 @@ export async function buildApp(options: BuildAppOptions = {}) {
       servers: [{ url: '/', description: 'Текущий хост' }],
       tags: [
         { name: 'System', description: 'Служебные эндпоинты' },
-        { name: 'Auth', description: 'Регистрация и вход' },
+        { name: 'Auth', description: 'Вход' },
         { name: 'Users', description: 'Пользователи' },
         { name: 'Catalog', description: 'Аудитории и оборудование' },
         { name: 'Bookings', description: 'Бронирования и проверка доступности' },

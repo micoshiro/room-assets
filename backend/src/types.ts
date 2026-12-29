@@ -59,13 +59,6 @@ export const AuthLoginSchema = T.Object({
 })
 export type AuthLoginDto = Static<typeof AuthLoginSchema>
 
-export const AuthRegisterSchema = T.Object({
-  name: T.String({ minLength: 1, maxLength: 160 }),
-  email: T.String({ format: 'email', maxLength: 254 }),
-  password: T.String({ minLength: 6, maxLength: 128 }),
-})
-export type AuthRegisterDto = Static<typeof AuthRegisterSchema>
-
 export const EquipmentItemSchema = T.Object({
   key: T.String(),
   label: T.String(),

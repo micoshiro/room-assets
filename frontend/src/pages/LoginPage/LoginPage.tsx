@@ -18,13 +18,12 @@ import {
   LockOutlined,
   MailOutlined,
   MeetingRoomOutlined,
-  PersonOutlined,
   VisibilityOffOutlined,
   VisibilityOutlined,
 } from '@mui/icons-material'
 import { Button } from '@/components/Button'
 import { getApiErrorMessage } from '@/api/http'
-import { loginAccount, registerAccount } from '@/api/authApi'
+import { loginAccount } from '@/api/authApi'
 import { DEMO_ACCOUNT, DEMO_PASSWORD } from '@/config/demoAuth'
 import { useAuth } from '@/context/auth'
 import { useNotifications } from '@/context/notifications'
@@ -32,8 +31,6 @@ import { useNotifications } from '@/context/notifications'
 export interface LoginPageProps {
   onSuccess: () => void
 }
-
-type AuthMode = 'login' | 'register'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -68,11 +65,8 @@ function getInitials(name: string): string {
 export function LoginPage({ onSuccess }: LoginPageProps) {
   const { signIn } = useAuth()
   const { notify } = useNotifications()
-  const [mode, setMode] = useState<AuthMode>('login')
-  const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -81,19 +75,9 @@ export function LoginPage({ onSuccess }: LoginPageProps) {
     if (error) setError(null)
   }
 
-  const switchMode = (nextMode: AuthMode) => {
-    setMode(nextMode)
-    setError(null)
-    setPassword('')
-    setConfirmPassword('')
-    setShowPassword(false)
-  }
-
   const fillDemoAccount = () => {
-    setMode('login')
     setEmail(DEMO_ACCOUNT.email)
     setPassword(DEMO_PASSWORD)
-    setConfirmPassword('')
     setError(null)
   }
 
@@ -108,47 +92,22 @@ export function LoginPage({ onSuccess }: LoginPageProps) {
       return
     }
 
-    if (mode === 'register') {
-      if (!name.trim()) {
-        setError('Введите имя')
-        return
-      }
-      if (password.length < 6) {
-        setError('Пароль должен содержать минимум 6 символов')
-        return
-      }
-      if (password !== confirmPassword) {
-        setError('Пароли не совпадают')
-        return
-      }
-    } else if (!password) {
+    if (!password) {
       setError('Введите пароль')
       return
     }
 
     setSubmitting(true)
     try {
-      const user =
-        mode === 'login'
-          ? await loginAccount({ email: normalizedEmail, password })
-          : await registerAccount({ name: name.trim(), email: normalizedEmail, password })
+      const user = await loginAccount({ email: normalizedEmail, password })
 
       setSubmitting(false)
       signIn({ id: user.id, name: user.name, email: user.email })
-      notify(
-        mode === 'login'
-          ? `Добро пожаловать, ${user.name}!`
-          : `Аккаунт создан. Добро пожаловать, ${user.name}!`,
-      )
+      notify(`Добро пожаловать, ${user.name}!`)
       onSuccess()
     } catch (err) {
       setSubmitting(false)
-      setError(
-        getApiErrorMessage(
-          err,
-          mode === 'login' ? 'Неверный email или пароль' : 'Не удалось зарегистрировать аккаунт',
-        ),
-      )
+      setError(getApiErrorMessage(err, 'Неверный email или пароль'))
     }
   }
 
@@ -331,12 +290,10 @@ export function LoginPage({ onSuccess }: LoginPageProps) {
             }}
           >
             <Typography variant="h4" component="h1" sx={{ mb: 1 }}>
-              {mode === 'login' ? 'Вход в систему' : 'Регистрация аккаунта'}
+              Вход в систему
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 3, lineHeight: 1.6 }}>
-              {mode === 'login'
-                ? 'Введите email и пароль аккаунта, чтобы открыть каталог и бронирования.'
-                : 'Создайте аккаунт — после регистрации вы сразу попадёте в каталог.'}
+              Введите email и пароль демо-аккаунта, чтобы открыть каталог и бронирования.
             </Typography>
 
             <Box component="form" onSubmit={handleSubmit} noValidate>
@@ -345,29 +302,6 @@ export function LoginPage({ onSuccess }: LoginPageProps) {
                   <Alert severity="error" onClose={() => setError(null)}>
                     {error}
                   </Alert>
-                )}
-
-                {mode === 'register' && (
-                  <TextField
-                    label="Имя"
-                    value={name}
-                    onChange={(event) => {
-                      setName(event.target.value)
-                      clearError()
-                    }}
-                    autoComplete="name"
-                    required
-                    disabled={submitting}
-                    slotProps={{
-                      input: {
-                        startAdornment: (
-                          <InputAdornment position="start">
-                            <PersonOutlined fontSize="small" />
-                          </InputAdornment>
-                        ),
-                      },
-                    }}
-                  />
                 )}
 
                 <TextField
@@ -401,10 +335,9 @@ export function LoginPage({ onSuccess }: LoginPageProps) {
                     setPassword(event.target.value)
                     clearError()
                   }}
-                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                  autoComplete="current-password"
                   required
                   disabled={submitting}
-                  helperText={mode === 'register' ? 'Минимум 6 символов' : undefined}
                   slotProps={{
                     input: {
                       startAdornment: (
@@ -433,77 +366,17 @@ export function LoginPage({ onSuccess }: LoginPageProps) {
                   }}
                 />
 
-                {mode === 'register' && (
-                  <TextField
-                    label="Повторите пароль"
-                    type={showPassword ? 'text' : 'password'}
-                    value={confirmPassword}
-                    onChange={(event) => {
-                      setConfirmPassword(event.target.value)
-                      clearError()
-                    }}
-                    autoComplete="new-password"
-                    required
-                    disabled={submitting}
-                    slotProps={{
-                      input: {
-                        startAdornment: (
-                          <InputAdornment position="start">
-                            <LockOutlined fontSize="small" />
-                          </InputAdornment>
-                        ),
-                      },
-                    }}
-                  />
-                )}
-
                 <Box sx={{ display: 'grid', '& > button': { width: '100%', py: 1.35 } }}>
                   <Button type="submit" disabled={submitting}>
-                    {submitting
-                      ? mode === 'login'
-                        ? 'Вход…'
-                        : 'Регистрация…'
-                      : mode === 'login'
-                        ? 'Войти'
-                        : 'Зарегистрироваться'}
+                    {submitting ? 'Вход…' : 'Войти'}
                     <ArrowForwardRounded fontSize="small" />
                   </Button>
                 </Box>
-
-                <Stack
-                  direction="row"
-                  sx={{
-                    justifyContent: 'center',
-                    alignItems: 'center',
-                    flexWrap: 'wrap',
-                    gap: 0.5,
-                  }}
-                >
-                  <Typography variant="body2" color="text.secondary">
-                    {mode === 'login' ? 'Нет аккаунта?' : 'Уже есть аккаунт?'}
-                  </Typography>
-                  <ButtonBase
-                    onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}
-                    sx={{
-                      px: 0.75,
-                      py: 0.25,
-                      borderRadius: 1,
-                      color: 'primary.main',
-                      fontSize: 14,
-                      fontWeight: 700,
-                      '&:hover': { backgroundColor: '#eff6ff' },
-                      '&:focus-visible': { outline: '3px solid rgba(37,99,235,.28)', outlineOffset: 2 },
-                    }}
-                  >
-                    {mode === 'login' ? 'Зарегистрироваться' : 'Войти'}
-                  </ButtonBase>
-                </Stack>
               </Stack>
             </Box>
           </Paper>
 
-          {mode === 'login' && (
-            <Box
+          <Box
               sx={{
                 mt: 2.5,
                 p: 2.25,
@@ -579,7 +452,6 @@ export function LoginPage({ onSuccess }: LoginPageProps) {
                 </Typography>
               </ButtonBase>
             </Box>
-          )}
         </Box>
       </Box>
     </Box>
