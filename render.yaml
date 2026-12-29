@@ -1,0 +1,25 @@
+
+databases:
+  - name: room-assets-db
+    databaseName: room_assets
+    user: room
+    plan: free
+    region: frankfurt
+
+services:
+  - type: web
+    name: room-assets-api
+    runtime: docker
+    rootDir: backend
+    branch: main
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/health
+    autoDeploy: false
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: room-assets-db
+          property: connectionString
+      - key: NODE_ENV
+        value: production

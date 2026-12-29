@@ -1,0 +1,63 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RoomStatus {
+  available
+  booked
+  maintenance
+}
+
+enum BookingStatus {
+  active
+  cancelled
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String?
+  passwordHash String?
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+}
+
+model Room {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  name      String
+  capacity  Int
+  equipment String[] @default([])
+  status    RoomStatus @default(available)
+  note      String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  bookings  Booking[]
+
+  @@index([status])
+  @@index([capacity])
+}
+
+model Booking {
+  id               String        @id @default(cuid())
+  title            String
+  roomId           String
+  room             Room          @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  startsAt         DateTime      @db.Timestamptz(3)
+  endsAt           DateTime      @db.Timestamptz(3)
+  status           BookingStatus @default(active)
+  organizerName    String?
+  participantsCount Int          @default(1)
+  notes            String?
+  createdAt        DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime      @updatedAt @db.Timestamptz(3)
+
+  @@index([roomId, startsAt, endsAt])
+  @@index([status])
+  @@index([startsAt])
+}
