@@ -67,6 +67,16 @@ Render работает на бесплатном тарифе: после пр�
 
 В production-схеме NGINX раздаёт собранную статику фронтенда и проксирует API. При деплое на GitHub Pages фронтенд обращается к абсолютному URL backend на Render; CORS настроен на `*.github.io` и локальные адреса.
 
+## Как устроен проект
+
+### Фронтенд
+
+Интерфейс построен на React 19, TypeScript 7, Vite 8 и MUI 9. Код разделён на `pages/` с экранами входа, каталога, бронирований и настроек, переиспользуемые `components/`, типизированные запросы в `api/`, контексты в `context/`, моки в `mocks/` и утилиты в `utils/`. Глобального state manager нет: состояние форм, фильтров, пагинации и загрузки хранится в локальных хуках, а авторизация и уведомления вынесены в React Context. Собственные компоненты Button и Header используют CSS-модули, остальные элементы собраны на MUI с общей темой. axios-клиент задаёт baseURL, а общий обработчик ошибок разбирает RFC 9457 Problem Details и показывает сообщение в форме, Alert или снекбаре. У таблиц есть состояния загрузки, пустого результата, ошибки и повторного запроса. В dev-режиме и UI-тестах API подменяется MSW. Локальное время форм переводится в UTC ISO-8601 отдельными функциями и отображается обратно в часовом поясе браузера.
+
+### Бэкенд
+
+Сервер построен на Node.js, Fastify 5, TypeBox, Prisma 6.19 и PostgreSQL. `app.ts` собирает плагины и маршруты; TypeBox-схемы проверяют body, query и params и одновременно описывают OpenAPI для Scalar. Prisma работает через сгенерированный клиент; миграции и идемпотентный seed применяются при старте контейнера. Ошибки приводятся к RFC 9457 Problem Details через AppError и обработчик ошибок Prisma. Бронирования создаются и изменяются в Serializable-транзакции: проверяются аудитория, её статус и активные брони с пересечением интервалов; соседние интервалы не конфликтуют. Подключены CORS, helmet, rate limit и health-check. Вход проверяет пароль по scrypt-хэшу; регистрация отключена.
+
 ## Структура репозитория
 
 ```text
@@ -97,7 +107,7 @@ Render работает на бесплатном тарифе: после пр�
 ├── compose.base.yaml        общие сервисы
 ├── compose.dev.yaml         dev-override
 ├── compose.prod.yaml        prod-override
-├── .github/workflows/       frontend.yml и backend-ci.yml
+├── .github/workflows/       frontend.yml, backend-ci.yml и stack-e2e.yml
 ├── .env.example
 └── README.md
 ```
@@ -277,12 +287,14 @@ npm run test:run
 
 Unit-тесты backend используют `app.inject()` и in-memory реализацию Prisma, поэтому не требуют PostgreSQL.
 
+Сейчас в проекте 24 unit-теста frontend, 7 UI e2e и 2 stack e2e, а также 36 unit-тестов backend. Тесты форм проверяют сообщения валидации, тело запроса и сериализацию времени брони в UTC. Stack-сценарий создаёт бронь через интерфейс, проверяет её появление в списке и получает ошибку пересечения через реальный API.
+
 ## CI/CD
 
 ### Frontend (`.github/workflows/frontend.yml`)
 
 - Триггеры: push и pull request в `main` с изменениями в `frontend/**`, плюс ручной `workflow_dispatch`.
-- Шаги: `npm ci` → `oxlint` → Vitest → Playwright UI → сборка Vite с `--base=/<repo>/` → публикация артефакта.
+- Шаги: `npm ci` → `oxlint` → Vitest → Playwright UI → сборка Vite с `--base=/<repo>/` → публикация артефакта. Playwright-отчёт сохраняется артефактом даже при падении тестов.
 - На push в `main` job `deploy` публикует сайт через GitHub Pages (`actions/deploy-pages`).
 - Абсолютный URL backend для прод-сборки указан в `.github/workflows/frontend.yml`: `https://room-assets-api-izwn.onrender.com/api`.
 
@@ -292,6 +304,12 @@ Unit-тесты backend используют `app.inject()` и in-memory реа�
 - Шаги: `npm ci` → `oxlint` → `prisma generate` → `tsc --noEmit` → Vitest → `npm run build`.
 - После успешных тестов на push в `main` job `deploy` вызывает Render Deploy Hook из secret `RENDER_DEPLOY_HOOK`. Если secret не настроен, деплой пропускается с сообщением в логе.
 - В Render для Web Service рекомендуется выключить Auto-Deploy, чтобы деплой запускался только после зелёных тестов GitHub Actions.
+
+### Stack E2E (`.github/workflows/stack-e2e.yml`)
+
+- Триггеры: push и pull request в `main` при изменениях в `frontend/**`, `backend/**`, `nginx/**`, `compose.*.yaml` и самом workflow, плюс ручной запуск.
+- Поднимает compose-стенд с тестовыми значениями БД, ждёт `/api/health` на `http://localhost:8080` и запускает `npm run e2e:stack`.
+- При падении выводит логи контейнеров, а отчёт Playwright всегда сохраняет артефактом `playwright-report-stack`.
 
 ## Настройка деплоя
 
@@ -334,7 +352,7 @@ Unit-тесты backend используют `app.inject()` и in-memory реа�
 - [x] Фронтенд на GitHub Pages открывается и успешно обращается к API на Render.
 - [x] На Render подключена PostgreSQL и применены миграции.
 - [x] Workflow в `.github/workflows/` зелёные на последнем коммите `main`.
-- [x] В репозитории нет `.env`, паролей и ключей.
+- [x] В репозитории нет настоящих секретов: корневой `.env` не коммитится, а `.env.development` и `.env.production` содержат только публичные `VITE_*` настройки.
 - [x] README содержит описание фронтенда, backend, CI/CD и выводы по курсу.
 
 ## Что было интересным

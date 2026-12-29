@@ -72,6 +72,27 @@ describe('Bookings API', () => {
     })
   })
 
+  it('allows overlapping intervals in different rooms', async () => {
+    app = await createTestApp()
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/bookings',
+      payload: {
+        title: 'Та же бронь в другой аудитории',
+        roomId: 'room-1',
+        startsAt: '2030-01-10T10:00:00.000Z',
+        endsAt: '2030-01-10T12:00:00.000Z',
+      },
+    })
+
+    expect(response.statusCode).toBe(201)
+    expect(response.json()).toMatchObject({
+      roomId: 'room-1',
+      startsAt: '2030-01-10T10:00:00.000Z',
+      endsAt: '2030-01-10T12:00:00.000Z',
+    })
+  })
+
   it('allows adjacent intervals [start, end)', async () => {
     app = await createTestApp()
     const response = await app.inject({

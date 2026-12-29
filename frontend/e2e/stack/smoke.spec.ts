@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { loginAsDemo } from '../helpers'
+import { localDateTime, loginAsDemo } from '../helpers'
 
 test.describe('Стек Docker Compose', () => {
   test('фронтенд, NGINX, backend и PostgreSQL работают вместе', async ({ page, request }) => {
@@ -66,4 +66,54 @@ test.describe('Стек Docker Compose', () => {
     expect(remove.status()).toBe(204)
   })
 
+  test('создаёт бронь через интерфейс и показывает ошибку пересечения', async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(60_000)
+    const dayOffset = 500 + (Date.now() % 1000)
+    const title = `Stack UI ${Date.now()}`
+
+    try {
+      await loginAsDemo(page)
+      await page.getByRole('button', { name: 'Бронирования' }).click()
+      await expect(page.getByRole('heading', { name: 'Расписание аудиторий' })).toBeVisible()
+
+      await page.getByRole('button', { name: /Новое бронирование/ }).click()
+      const dialog = page.getByRole('dialog')
+      await expect(dialog).toBeVisible()
+      await dialog.getByLabel(/^Название/).fill(title)
+      await dialog.getByRole('combobox', { name: 'Аудитория' }).click()
+      await page.getByRole('option', { name: /101 — Лекционная аудитория/ }).click()
+      await dialog.getByLabel(/Начало/).fill(localDateTime(dayOffset, 10))
+      await dialog.getByLabel(/Окончание/).fill(localDateTime(dayOffset, 11))
+      await dialog.getByRole('button', { name: 'Создать бронирование' }).click()
+
+      await expect(dialog).toBeHidden()
+      await expect(page.getByText(title, { exact: true })).toBeVisible()
+
+      await page.getByRole('button', { name: /Новое бронирование/ }).click()
+      const conflictDialog = page.getByRole('dialog')
+      await expect(conflictDialog).toBeVisible()
+      await conflictDialog.getByLabel(/^Название/).fill(`${title} conflict`)
+      await conflictDialog.getByRole('combobox', { name: 'Аудитория' }).click()
+      await page.getByRole('option', { name: /101 — Лекционная аудитория/ }).click()
+      await conflictDialog.getByLabel(/Начало/).fill(localDateTime(dayOffset, 10, 30))
+      await conflictDialog.getByLabel(/Окончание/).fill(localDateTime(dayOffset, 11, 30))
+      await conflictDialog.getByRole('button', { name: 'Создать бронирование' }).click()
+
+      await expect(conflictDialog.getByText(/Интервал пересекается/)).toBeVisible()
+      await expect(conflictDialog).toBeVisible()
+    } finally {
+      const list = await request.get('/api/bookings?page_size=100')
+      if (list.ok()) {
+        const data = (await list.json()) as {
+          items: Array<{ id: string; title: string }>
+        }
+        for (const booking of data.items.filter((item) => item.title.startsWith(title))) {
+          await request.delete(`/api/bookings/${booking.id}`)
+        }
+      }
+    }
+  })
 })
