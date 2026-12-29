@@ -22,12 +22,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Create .env
-        run: printf 'POSTGRES_DB=room_assets\nPOSTGRES_USER=room\nPOSTGRES_PASSWORD=room\n' > .env
-
-      - name: Start stack
-        run: docker compose -f compose.base.yaml -f compose.dev.yaml --env-file .env up -d --build
-
       - name: Setup Node
         uses: actions/setup-node@v5
         with:
@@ -42,6 +36,12 @@ jobs:
       - name: Install Playwright browser
         working-directory: frontend
         run: npx playwright install --with-deps chromium
+
+      - name: Create .env
+        run: printf 'POSTGRES_DB=room_assets\nPOSTGRES_USER=room\nPOSTGRES_PASSWORD=room\n' > .env
+
+      - name: Start stack
+        run: docker compose -f compose.base.yaml -f compose.dev.yaml --env-file .env up -d --build
 
       - name: Wait for API
         run: |
